@@ -6,6 +6,8 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Kafka, Producer, Admin } from 'kafkajs';
+import { LoggerService } from '../common/logger/logger.service';
+import { createKafkaLogCreator } from '../common/logger/kafka-log-creator';
 
 @Injectable()
 export class KafkaService implements OnModuleInit, OnModuleDestroy {
@@ -34,6 +36,7 @@ export class KafkaService implements OnModuleInit, OnModuleDestroy {
       this.kafka = new Kafka({
         clientId,
         brokers,
+        logCreator: createKafkaLogCreator(new LoggerService()),
         retry: {
           initialRetryTime: 100,
           retries: 8, // You can configure retries here

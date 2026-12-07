@@ -31,6 +31,7 @@ import { TrackingAssessmentService } from './tracking_assessment.service';
 import { CacheInterceptor } from '@nestjs/cache-manager';
 import { CheckSubmissionStatusDto } from '../ai_assessment/dto/check-submission-status-dto';
 import { TenantGuard } from 'src/common/guards/tenant.guard';
+import { LoggerService } from 'src/common/logger/logger.service';
 //import { AllExceptionsFilter } from 'src/common/utils/exception.filter';
 
 @Controller('assessment')
@@ -39,6 +40,7 @@ import { TenantGuard } from 'src/common/guards/tenant.guard';
 export class TrackingAssessmentController {
   constructor(
     private readonly trackingAssessmentService: TrackingAssessmentService,
+    private readonly loggerService: LoggerService,
   ) {}
 
   //Get Assessment by Id
@@ -125,9 +127,12 @@ export class TrackingAssessmentController {
     @Body() searchAssessmentTrackingDto: SearchAssessmentTrackingDto,
     @Res() response: Response,
   ) {
-    console.log(
-      'searchAssessmentRecords: ' + JSON.stringify(searchAssessmentTrackingDto),
-    );
+    this.loggerService.write('debug', 'searchAssessmentRecords request', {
+      context: 'api.list.assessment',
+      filterKeys: Object.keys(searchAssessmentTrackingDto?.filters || {}),
+      pagination: searchAssessmentTrackingDto?.pagination,
+      sort: searchAssessmentTrackingDto?.sort,
+    });
     return this.trackingAssessmentService.searchAssessmentRecords(
       request,
       searchAssessmentTrackingDto,

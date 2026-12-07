@@ -128,10 +128,7 @@ export class CertificateService implements OnModuleDestroy {
   async generateDid(userId: string, res: Response) {
     let apiId = 'api.generate.did';
     try {
-      this.loggerService.log(
-        'base: ',
-        this.configService.get<string>('RC_IDENTITY_API_BASE_URL'),
-      );
+      this.loggerService.debug('Generating DID.', apiId, userId);
       const url =
         this.configService.get<string>('RC_IDENTITY_API_BASE_URL') +
         '/did/generate';
@@ -182,9 +179,10 @@ export class CertificateService implements OnModuleDestroy {
   }
   async generateDidByUserId(userId: string) {
     try {
-      this.loggerService.log(
-        'base: ',
-        this.configService.get<string>('RC_IDENTITY_API_BASE_URL'),
+      this.loggerService.debug(
+        'Generating DID.',
+        'api.generate.didByUserId',
+        userId,
       );
       const url =
         this.configService.get<string>('RC_IDENTITY_API_BASE_URL') +
@@ -280,6 +278,12 @@ export class CertificateService implements OnModuleDestroy {
         'Template created successfully',
       );
     } catch (error) {
+      this.loggerService.error(
+        'Error creating template:',
+        error,
+        apiId,
+        schemaId,
+      );
       return APIResponse.error(
         res,
         apiId,
@@ -302,17 +306,23 @@ export class CertificateService implements OnModuleDestroy {
     };
     const formattedIssuanceDate = today.toLocaleDateString('en-US', options);
 
-    this.loggerService.log('Formatted issuance date:', formattedIssuanceDate); // e.g., "July 2025"
+    this.loggerService.write('debug', 'Formatted issuance date.', {
+      context: apiId,
+      issuanceMonth: formattedIssuanceDate, // e.g., "July 2025"
+    });
 
     try {
       //get credentialId
       let learnerDid = await this.generateDidByUserId(issueCredential.userId);
-      this.loggerService.log('learnerDid: ', learnerDid);
+      this.loggerService.write('info', 'Learner DID generated.', {
+        context: apiId,
+        user: issueCredential.userId,
+        learnerDid,
+      });
 
       const url =
         this.configService.get('RC_CREDENTIALS_API_BASE_URL') +
         '/credentials/issue';
-      this.loggerService.log('url: ', url);
       const credetialObj = {
         credential: {
           '@context': [
@@ -490,7 +500,7 @@ export class CertificateService implements OnModuleDestroy {
         'Credential rendered successfully',
       );
     } catch (error) {
-      this.loggerService.error('Error fetching credentials:', error);
+      this.loggerService.error('Error fetching credentials.', error, apiId);
       return APIResponse.error(
         res,
         apiId,

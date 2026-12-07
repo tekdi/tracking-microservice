@@ -1,4 +1,6 @@
-import { Module } from '@nestjs/common';
+import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
+import { LoggerModule } from './common/logger/logger.module';
+import { RequestContextMiddleware } from './common/middleware/request-context.middleware';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { DatabaseModule } from './common/database/database.module';
@@ -17,6 +19,7 @@ import { AnswerSheetSubmissionsModule } from './modules/answer_sheet_submissions
 
 @Module({
   imports: [
+    LoggerModule,
     TrackingAssessmentModule,
     TrackingContentModule,
     ConfigModule.forRoot({
@@ -35,4 +38,9 @@ import { AnswerSheetSubmissionsModule } from './modules/answer_sheet_submissions
   controllers: [AppController],
   providers: [AppService],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  // Runs after Nest's body parser, so the request context survives into handlers.
+  configure(consumer: MiddlewareConsumer) {
+    consumer.apply(RequestContextMiddleware).forRoutes('*');
+  }
+}

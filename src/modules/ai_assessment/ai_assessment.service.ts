@@ -97,7 +97,7 @@ export class AiAssessmentService {
       const errorMessage = e.message || 'Internal Server Error';
       this.loggerService.error(
         'Something went wrong in AI assessment creation',
-        errorMessage,
+        e,
         apiId,
         aiAssessmentId,
       );
@@ -157,14 +157,14 @@ export class AiAssessmentService {
       );
       const generatedQuestionResponse =
         await this.callExternalAiApi(externalApiObject);
-      this.loggerService.log(
-        'External AI API called successfully. request: ' +
-          JSON.stringify(externalApiObject) +
-          ' response: ' +
-          JSON.stringify(generatedQuestionResponse),
-        apiId,
-        result.id,
-      );
+      this.loggerService.write('info', 'External AI API called successfully.', {
+        context: apiId,
+        user: result.id,
+        questionSetId: createAiAssessmentDto.questionSetId,
+        aiRequestId: generatedQuestionResponse?.request_id,
+        aiStatus: generatedQuestionResponse?.status,
+        aiMessage: generatedQuestionResponse?.message,
+      });
 
       if (generatedQuestionResponse.status == 'Pending') {
         generatedQuestionResponse.status = 'PROCESSING';
@@ -205,7 +205,7 @@ export class AiAssessmentService {
       this.loggerService.error(
         'Something went wrong in AI assessment creation , questionsetId: ' +
           createAiAssessmentDto.questionSetId,
-        errorMessage,
+        e,
         apiId,
         createAiAssessmentDto.questionSetId,
       );
@@ -308,7 +308,7 @@ export class AiAssessmentService {
       const errorMessage = e.message || 'Internal Server Error';
       this.loggerService.error(
         'Something went wrong while updating AI assessment status',
-        errorMessage,
+        e,
         apiId,
         questionSetId,
       );
@@ -371,7 +371,7 @@ export class AiAssessmentService {
       const errorMessage = e.message || 'Internal Server Error';
       this.loggerService.error(
         errorMessage,
-        errorMessage,
+        e,
         'searchAiAssessment',
       );
       return response.status(500).send({
@@ -388,7 +388,15 @@ export class AiAssessmentService {
   private async callExternalAiApi(
     insertObject: ExternalApiRequestObject,
   ): Promise<any> {
-    console.log('insertObject', insertObject);
+    this.loggerService.write('info', 'Requesting AI question generation.', {
+      context: 'callExternalAiApi',
+      questionSetId: insertObject.questionSetId,
+      questionTypes: insertObject.question_types,
+      difficultyLevel: insertObject.difficulty_level,
+      contentCount: Array.isArray(insertObject.content)
+        ? insertObject.content.length
+        : undefined,
+    });
     const apiUrl = this.configService.get<string>('AI_API_BASE_URL');
     if (!apiUrl) {
       throw new Error('AI_API_BASE_URL environment variable is not configured');
@@ -412,12 +420,11 @@ export class AiAssessmentService {
         'callExternalAiApi',
         insertObject.questionSetId,
       );
-      console.log('response.data', response);
       return response.data;
     } catch (error) {
       this.loggerService.error(
         'External AI API call failed',
-        error.response?.data?.message || error.message,
+        error,
         'callExternalAiApi',
         insertObject.questionSetId,
       );
@@ -487,7 +494,11 @@ export class AiAssessmentService {
         try {
           if (record.assessment_mode !== assessment_mode) {
             // Update if they are different
-            console.log('Assessment modes are different');
+            this.loggerService.log(
+              `Assessment mode changed from ${record.assessment_mode} to ${assessment_mode}.`,
+              'api.update.questionSet',
+              questionSetDoId,
+            );
             record.assessment_mode = assessment_mode;
             await this.aiAssessmentRepository.save(record);
           }
@@ -507,7 +518,7 @@ export class AiAssessmentService {
           const errorMessage = e.message || 'Internal Server Error';
           this.loggerService.error(
             'Something went wrong while updating AI assessment status',
-            errorMessage,
+            e,
             'api.update.questionSet',
             questionSetDoId,
           );
@@ -531,7 +542,7 @@ export class AiAssessmentService {
     } catch (error) {
       this.loggerService.error(
         'External AI API call failed',
-        error.response?.data?.message || error.message,
+        error,
         'callExternalAiApi',
         questionSetDoId,
       );
@@ -558,7 +569,12 @@ export class AiAssessmentService {
       const qTypes = this.extractQTypes(questionset?.children || []);
       return qTypes;
     } catch (error) {
-      console.error('Error fetching question set:', error.message);
+      this.loggerService.error(
+        'Error fetching question set.',
+        error,
+        'fetchQTypes',
+        questionSetId,
+      );
       throw error;
     }
   }

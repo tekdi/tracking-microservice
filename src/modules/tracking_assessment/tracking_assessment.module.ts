@@ -4,7 +4,6 @@ import { TrackingAssessmentController } from './tracking_assessment.controller';
 import { AssessmentTracking } from 'src/modules/tracking_assessment/entities/tracking-assessment-entity';
 import { AssessmentTrackingScoreDetail } from 'src/modules/tracking_assessment/entities/tracking-assessment-score-details-entity';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { LoggerService } from 'src/common/logger/logger.service';
 import { KafkaModule } from 'src/kafka/kafka.module';
 import { AiAssessment } from '../ai_assessment/entities/ai-assessment-entity';
 import { AnswerSheetSubmissions } from '../answer_sheet_submissions/entities/answer-sheet-submissions-entity';
@@ -23,6 +22,6 @@ import { AnswerSheetSubmissionsService } from '../answer_sheet_submissions/answe
     AnswerSheetSubmissionsModule,
   ],
   controllers: [TrackingAssessmentController],
-  providers: [TrackingAssessmentService, LoggerService,AnswerSheetSubmissionsService],
+  providers: [TrackingAssessmentService,AnswerSheetSubmissionsService],
 })
 export class TrackingAssessmentModule {}

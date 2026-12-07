@@ -144,7 +144,7 @@ export class TrackingAssessmentService {
       const errorMessage = e.message || 'Internal Server Error';
       this.loggerService.error(
         'Something went wrong in assessment creation',
-        errorMessage,
+        e,
         apiId,
         assessmentTrackingId,
       );
@@ -283,7 +283,16 @@ export class TrackingAssessmentService {
             ...createAssessmentTrackingDto,
           };
           newRecord.assessmentTrackingId = existingRecord.assessmentTrackingId;
-          console.log('newRecord: ', newRecord);
+          this.loggerService.write(
+            'info',
+            'Manual evaluation replaces existing assessment record.',
+            {
+              context: apiId,
+              user: createAssessmentTrackingDto.userId,
+              assessmentTrackingId: existingRecord.assessmentTrackingId,
+              previousEvaluatedBy: existingRecord.evaluatedBy,
+            },
+          );
           result = await this.assessmentTrackingRepository.save(newRecord);
           this.loggerService.log(
             'Assessment updated successfully.',
@@ -375,7 +384,7 @@ export class TrackingAssessmentService {
         //Error in CreateScoreDetail!
         this.loggerService.error(
           `Internal Server Error in CreateScoreDetail: trackingId=${result?.assessmentTrackingId}`,
-          e.message || 'INTERNAL_SERVER_ERROR',
+          e,
           apiId,
           createAssessmentTrackingDto.userId,
         );
@@ -398,7 +407,7 @@ export class TrackingAssessmentService {
     } catch (e) {
       this.loggerService.error(
         'Failed to create assessment.',
-        e.message || 'INTERNAL_SERVER_ERROR',
+        e,
         apiId,
         createAssessmentTrackingDto?.userId,
       );
@@ -466,7 +475,7 @@ export class TrackingAssessmentService {
       this.loggerService.log(
         'Updating assessment record with new values.',
         apiId,
-        updatedRecord,
+        existingRecord.userId,
       );
       await this.assessmentTrackingRepository.save(updatedRecord);
 
@@ -519,7 +528,7 @@ export class TrackingAssessmentService {
       const errorMessage = e.message || 'Internal Server Error';
       this.loggerService.error(
         errorMessage,
-        'INTERNAL_SERVER_ERROR',
+        e,
         apiId,
         assessmentTrackingId,
       );
@@ -584,7 +593,7 @@ export class TrackingAssessmentService {
       const errorMessage = e.message || 'Internal Server Error';
       this.loggerService.error(
         errorMessage,
-        errorMessage,
+        e,
         'searchAssessmentTracking',
       );
       return response.status(500).send({
@@ -660,7 +669,7 @@ export class TrackingAssessmentService {
       const errorMessage = e.message || 'Internal Server Error';
       this.loggerService.error(
         errorMessage,
-        errorMessage,
+        e,
         'searchAssessmentTracking',
       );
       return response.status(500).send({
@@ -876,7 +885,7 @@ export class TrackingAssessmentService {
       const errorMessage = e.message || 'Internal Server Error';
       this.loggerService.error(
         errorMessage,
-        errorMessage,
+        e,
         'searchStatusAssessmentTracking',
       );
 
@@ -1143,7 +1152,7 @@ export class TrackingAssessmentService {
       );
     } catch (e) {
       const errorMessage = e.message || 'Internal Server Error';
-      this.loggerService.error(errorMessage, 'INTERNAL_SERVER_ERROR', apiId);
+      this.loggerService.error(errorMessage, e, apiId);
       return APIResponse.error(
         response,
         apiId,
@@ -1246,7 +1255,7 @@ export class TrackingAssessmentService {
       const errorMessage = e.message || 'Internal Server Error';
       this.loggerService.error(
         errorMessage,
-        'INTERNAL_SERVER_ERROR',
+        e,
         apiId,
         assessmentTrackingId,
       );
@@ -1313,7 +1322,14 @@ export class TrackingAssessmentService {
         }
       }
 
-      console.log(trackingData);
+      this.loggerService.write('debug', `${eventName} payload built`, {
+        context: apiId,
+        user: trackingData?.userId,
+        assessmentTrackingId,
+        scoreCount: Array.isArray(trackingData?.scores)
+          ? trackingData.scores.length
+          : undefined,
+      });
 
       const published = await this.kafkaService.publishTrackingEvent(
         eventType,
@@ -1390,7 +1406,7 @@ export class TrackingAssessmentService {
         this.loggerService.log(
           'No offline assessment records found.',
           apiId,
-          object,
+          object?.questionSetId,
         );
         return APIResponse.success(
           response,
@@ -1466,7 +1482,7 @@ export class TrackingAssessmentService {
       this.loggerService.log(
         'Status of assessment fetched successfully.',
         apiId,
-        finalResult.toString(),
+        object?.questionSetId,
       );
       return APIResponse.success(
         response,
@@ -1477,7 +1493,7 @@ export class TrackingAssessmentService {
       );
     } catch (e) {
       const errorMessage = e.message || 'Internal Server Error';
-      this.loggerService.error(errorMessage, 'INTERNAL_SERVER_ERROR', apiId);
+      this.loggerService.error(errorMessage, e, apiId);
       return APIResponse.error(
         response,
         apiId,

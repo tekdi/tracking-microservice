@@ -88,7 +88,7 @@ export class AnswerSheetSubmissionsService {
       const errorMessage = e.message || 'Internal Server Error';
       this.loggerService.error(
         'Something went wrong while fetching Answer Sheet Submission details',
-        errorMessage,
+        e,
         apiId,
         answerSheetSubmissionId,
       );
@@ -131,7 +131,12 @@ export class AnswerSheetSubmissionsService {
       
       return questionset;
     } catch (error) {
-      console.error('Error fetching question set:', error.message);
+      this.loggerService.error(
+        'Error fetching question set.',
+        error,
+        'fetchEvalutionTypes',
+        questionSetId,
+      );
       throw error;
     }
   }
@@ -184,13 +189,15 @@ export class AnswerSheetSubmissionsService {
         result = await this.answerSheetSubmissionsRepository.save(insertObject);
       }
       if (result) {
-        this.loggerService.log(
-          'Answer Sheet submitted successfully.' +
-            'request: ' +
-            JSON.stringify(createAnswerSheetSubmissionDto),
-          apiId,
-          result.id,
-        );
+        this.loggerService.write('info', 'Answer Sheet submitted successfully.', {
+          context: apiId,
+          user: createAnswerSheetSubmissionDto.userId,
+          answerSheetSubmissionId: result.id,
+          questionSetId: createAnswerSheetSubmissionDto.questionSetId,
+          fileCount: createAnswerSheetSubmissionDto.fileUrls?.length,
+          updatedExisting: Boolean(existing),
+          evaluationType: data?.evaluationType,
+        });
       }
       if(data.evaluationType === 'ai'){
         let payload: SubmitAssessmentToAiDto = {
@@ -203,15 +210,15 @@ export class AnswerSheetSubmissionsService {
         //call external API send result.id as identifier
         const generatedAssessmentResponse =
           await this.callExternalAiApiForEvaluation(payload);
-        this.loggerService.log(
-          'External AI API called successfully.' +
-            'request: ' +
-            JSON.stringify(payload) +
-            'response: ' +
-            JSON.stringify(generatedAssessmentResponse),
-          apiId,
-          result.id,
-        );
+        this.loggerService.write('info', 'External AI API called successfully.', {
+          context: apiId,
+          user: payload.userId,
+          answerSheetSubmissionId: result.id,
+          questionSetId: payload.questionSetId,
+          fileCount: payload.fileUrls?.length,
+          aiStatus: generatedAssessmentResponse?.status,
+          aiMessage: generatedAssessmentResponse?.message,
+        });
       }
       return APIResponse.success(
         response,
@@ -222,14 +229,13 @@ export class AnswerSheetSubmissionsService {
       );
     } catch (e) {
       const errorMessage = e.message || 'Internal Server Error';
-      this.loggerService.error(
-        'Something went wrong in Answer Sheet Submission' +
-          'request: ' +
-          JSON.stringify(createAnswerSheetSubmissionDto),
-        errorMessage,
-        apiId,
-        createAnswerSheetSubmissionDto.questionSetId,
-      );
+      this.loggerService.write('error', 'Something went wrong in Answer Sheet Submission', {
+        context: apiId,
+        user: createAnswerSheetSubmissionDto?.userId,
+        questionSetId: createAnswerSheetSubmissionDto?.questionSetId,
+        fileCount: createAnswerSheetSubmissionDto?.fileUrls?.length,
+        error: e,
+      });
       return APIResponse.error(
         response,
         apiId,
@@ -290,12 +296,11 @@ export class AnswerSheetSubmissionsService {
         'callExternalAiApi',
         insertObject.questionSetId,
       );
-      console.log('response.data', response.data);
       return response.data;
     } catch (error) {
       this.loggerService.error(
         'External AI API call failed',
-        error.response?.data?.message || error.message,
+        error,
         'callExternalAiApi',
         insertObject.questionSetId,
       );
@@ -358,7 +363,7 @@ export class AnswerSheetSubmissionsService {
       const errorMessage = e.message || 'Internal Server Error';
       this.loggerService.error(
         'Something went wrong while updating Answer Sheet Submission status',
-        errorMessage,
+        e,
         apiId,
         Id,
       );
@@ -422,6 +427,11 @@ export class AnswerSheetSubmissionsService {
       });
     } catch (error) {
       const errorMessage = error.message || 'Internal Server Error';
+      this.loggerService.error(
+        'Failed to search answer sheet submissions.',
+        error,
+        'searchAnswerSheetSubmissions',
+      );
       return response.status(500).send({
         success: false,
         message: errorMessage,

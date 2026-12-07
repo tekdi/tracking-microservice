@@ -4,7 +4,6 @@ import { TrackingContentController } from './tracking_content.controller';
 import { ContentTracking } from 'src/modules/tracking_content/entities/tracking-content-entity';
 import { ContentTrackingDetail } from 'src/modules/tracking_content/entities/tracking-content-details-entity';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { LoggerService } from 'src/common/logger/logger.service';
 import { KafkaModule } from 'src/kafka/kafka.module';
 
 @Module({
@@ -13,6 +12,6 @@ import { KafkaModule } from 'src/kafka/kafka.module';
     KafkaModule,
   ],
   controllers: [TrackingContentController],
-  providers: [TrackingContentService, LoggerService],
+  providers: [TrackingContentService],
 })
 export class TrackingContentModule {}

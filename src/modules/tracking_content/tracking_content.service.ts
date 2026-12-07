@@ -128,7 +128,7 @@ export class TrackingContentService {
       const errorMessage = e.message || 'Internal Server Error';
       this.loggerService.error(
         errorMessage,
-        errorMessage,
+        e,
         apiId,
         contentTrackingId,
       );
@@ -327,7 +327,12 @@ export class TrackingContentService {
         savedDetails = result_score; // Store the newly saved details
       } catch (e) {
         //Error in CreateDetail!
-        console.log(e);
+        this.loggerService.error(
+          'Failed to save content tracking details.',
+          e,
+          apiId,
+          createContentTrackingDto.userId,
+        );
       }
       this.loggerService.log('Content submitted successfully.', apiId);
 
@@ -345,7 +350,7 @@ export class TrackingContentService {
       const errorMessage = e.message || 'Internal Server Error';
       this.loggerService.error(
         'Failed to fetch content data.',
-        'INTERNAL_SERVER_ERROR',
+        e,
         apiId,
       );
       return APIResponse.error(
@@ -409,7 +414,7 @@ export class TrackingContentService {
       const errorMessage = e.message || 'Internal Server Error';
       this.loggerService.error(
         errorMessage,
-        errorMessage,
+        e,
         'searchContentTracking',
       );
       return response.status(500).send({
@@ -565,7 +570,7 @@ export class TrackingContentService {
       const errorMessage = e.message || 'Internal Server Error';
       this.loggerService.error(
         errorMessage,
-        errorMessage,
+        e,
         'searchStatusContentTracking',
       );
       return response.status(500).send({
@@ -861,7 +866,7 @@ export class TrackingContentService {
       const errorMessage = e.message || 'Internal Server Error';
       this.loggerService.error(
         errorMessage,
-        errorMessage,
+        e,
         'searchStatusCourseTracking',
       );
       return response.status(500).send({
@@ -959,9 +964,9 @@ export class TrackingContentService {
       });
     } catch (e) {
       const errorMessage = e.message || 'Internal Server Error';
-      this.loggerService.log(
+      this.loggerService.error(
         errorMessage,
-        errorMessage,
+        e,
         'searchStatusUnitTracking',
       );
       return response.status(500).send({
@@ -1224,7 +1229,7 @@ export class TrackingContentService {
       );
     } catch (e) {
       const errorMessage = e.message || 'Internal Server Error';
-      this.loggerService.error(errorMessage, 'INTERNAL_SERVER_ERROR', apiId);
+      this.loggerService.error(errorMessage, e, apiId);
       return APIResponse.error(
         response,
         apiId,
@@ -1324,7 +1329,7 @@ export class TrackingContentService {
       const errorMessage = e.message || 'Internal Server Error';
       this.loggerService.error(
         errorMessage,
-        'INTERNAL_SERVER_ERROR',
+        e,
         apiId,
         contentTrackingId,
       );
@@ -1386,7 +1391,7 @@ export class TrackingContentService {
       });
     } catch (e) {
       const errorMessage = e.message || 'Internal Server Error';
-      this.loggerService.log(errorMessage, errorMessage, 'courseinprogress');
+      this.loggerService.error(errorMessage, e, 'courseinprogress');
       return response.status(500).send({
         success: false,
         message: errorMessage,
