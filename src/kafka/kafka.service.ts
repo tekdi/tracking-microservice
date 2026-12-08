@@ -15,6 +15,11 @@ export class KafkaService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(KafkaService.name);
   private isKafkaEnabled: boolean; // Flag to check if Kafka is enabled
 
+  // Read-only status for the health check (GET /health/ready). Only recorded here;
+  // nothing in the publish flow depends on these values.
+  private producerConnected = false;
+  private lastPublish?: { ok: boolean; at: string; error?: string };
+
   constructor(private configService: ConfigService) {
     // Retrieve Kafka config from the configuration
     this.isKafkaEnabled = this.configService.get<boolean>(
@@ -41,6 +46,12 @@ export class KafkaService implements OnModuleInit, OnModuleDestroy {
       });
 
       this.producer = this.kafka.producer();
+      this.producer.on(this.producer.events.CONNECT, () => {
+        this.producerConnected = true;
+      });
+      this.producer.on(this.producer.events.DISCONNECT, () => {
+        this.producerConnected = false;
+      });
       this.admin = this.kafka.admin();
     }
   }
@@ -179,14 +190,41 @@ export class KafkaService implements OnModuleInit, OnModuleDestroy {
       };
 
       await this.producer.send(payload);
+      this.lastPublish = { ok: true, at: new Date().toISOString() };
       this.logger.debug(`Message published to topic: ${topic}`);
     } catch (error) {
+      this.lastPublish = {
+        ok: false,
+        at: new Date().toISOString(),
+        error: error?.name || 'Error',
+      };
       this.logger.error(
         `Failed to publish message to topic ${topic}: ${error.message}`,
         error.stack,
       );
       throw error;
     }
+  }
+
+  /**
+   * Kafka status for the health check. Informational: Kafka never makes the
+   * service "not ready", because the APIs keep working without it.
+   *
+   * - producerConnected: false when the producer never connected (e.g. Kafka was
+   *   down at start-up; the producer does not reconnect by itself).
+   * - lastPublish: result of the most recent publish. kafkajs does not report a
+   *   broker that goes away after connecting, so a failed publish is how that shows.
+   */
+  getHealthStatus(): {
+    enabled: boolean;
+    producerConnected: boolean;
+    lastPublish?: { ok: boolean; at: string; error?: string };
+  } {
+    return {
+      enabled: Boolean(this.isKafkaEnabled),
+      producerConnected: this.producerConnected,
+      lastPublish: this.lastPublish,
+    };
   }
 
   async publishTrackingEvent(

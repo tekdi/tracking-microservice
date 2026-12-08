@@ -26,6 +26,34 @@ spec:
         envFrom:
         - secretRef:
             name: tracking-service-config
+        # Health checks (see docs/health.md).
+        # startupProbe: start-up waits for the database and Kafka connection retries
+        # (measured 22-35 s with Kafka unreachable); allow up to 150 s before liveness applies.
+        startupProbe:
+          httpGet:
+            path: /v1/tracking/health/live
+            port: 3000
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 30
+        # livenessProbe: restart only if the process stops answering. Checks no dependency.
+        livenessProbe:
+          httpGet:
+            path: /v1/tracking/health/live
+            port: 3000
+          periodSeconds: 10
+          timeoutSeconds: 3
+          failureThreshold: 3
+        # readinessProbe: take the pod out of traffic while a database is unreachable
+        # (the endpoint answers 503 within ~2 s); back in after one success.
+        readinessProbe:
+          httpGet:
+            path: /v1/tracking/health/ready
+            port: 3000
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+          successThreshold: 1
         resources: {}
       restartPolicy: Always
       

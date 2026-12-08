@@ -14,6 +14,7 @@ import { KafkaModule } from './kafka/kafka.module';
 import kafkaConfig from './kafka/kafka.config';
 import { AiAssessmentModule } from './modules/ai_assessment/ai_assessment.module';
 import { AnswerSheetSubmissionsModule } from './modules/answer_sheet_submissions/answer_sheet_submissions.module';
+import { HealthModule } from './health/health.module';
 
 @Module({
   imports: [
@@ -31,6 +32,7 @@ import { AnswerSheetSubmissionsModule } from './modules/answer_sheet_submissions
     KafkaModule,
     AiAssessmentModule,
     AnswerSheetSubmissionsModule,
+    HealthModule,
   ],
   controllers: [AppController],
   providers: [AppService],
